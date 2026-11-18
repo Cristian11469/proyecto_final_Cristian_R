@@ -1,5 +1,10 @@
 require("dotenv").config();
 
+const { CheckoutCartPage } = require("../Pages/CheckoutCartPage");
+const { CheckoutLoginPage } = require("../Pages/CheckoutLoginPage");
+const { BillingPage } = require("../Pages/BillingPage");
+const { PaymentPage } = require("../Pages/PaymentPage");
+
 const { test: base, expect } = require("@playwright/test");
 
 const { LoginPage } = require("../Pages/loginpage");
@@ -46,6 +51,22 @@ const test = base.extend({
 
   cartPage: async ({ page }, use) => {
     await use(new CartPage(page));
+  },
+
+  checkoutCartPage: async ({ page }, use) => {
+    await use(new CheckoutCartPage(page));
+  },
+
+  checkoutLoginPage: async ({ page }, use) => {
+    await use(new CheckoutLoginPage(page));
+  },
+
+  billingPage: async ({ page }, use) => {
+    await use(new BillingPage(page));
+  },
+
+  paymentPage: async ({ page }, use) => {
+    await use(new PaymentPage(page));
   },
 });
 

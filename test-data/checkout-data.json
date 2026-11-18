@@ -1,0 +1,13 @@
+{
+  "product": "Bolt Cutters",
+  "billing": {
+    "country": "Austria",
+    "postalCode": "110",
+    "houseNumber": "98"
+  },
+  "bankTransfer": {
+    "bankName": "BANCOEST",
+    "accountName": "CUENTA TEST",
+    "accountNumber": "19999999999"
+  }
+}

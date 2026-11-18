@@ -1,24 +1,21 @@
 class HomePage {
+  constructor(page) {
+    this.page = page;
+  }
 
-    constructor(page) {
-        this.page = page;
-    }
+  async goto() {
+    await this.page.goto("/");
+  }
 
-    async goto() {
-        await this.page.goto('/');
-    }
-
-    async openProduct(nombre) {
-
-        await this.page
-            .getByRole('link', {
-                name: nombre
-            })
-            .click();
-
-    }
+  async openProduct(nombre) {
+    await this.page
+      .getByRole("link", {
+        name: nombre,
+      })
+      .click();
+  }
 }
 
 module.exports = {
-    HomePage
+  HomePage,
 };
