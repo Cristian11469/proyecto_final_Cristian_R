@@ -2,22 +2,23 @@ class CheckoutLoginPage {
   constructor(page) {
     this.page = page;
 
-    this.email = page.locator('[data-test="email"]');
-    this.password = page.locator('[data-test="password"]');
+    this.guestTab = page.locator('a[href="#guest-tab"]');
 
-    this.loginButton = page.locator('[data-test="login-submit"]');
+    this.guestEmail = page.locator('[data-test="guest-email"]');
+    this.guestName = page.getByPlaceholder("Your first name");
+    this.guestLastName = page.getByPlaceholder("Your last name");
 
-    this.proceedAfterLogin = page.locator('[data-test="proceed-2"]');
+    this.guestButton = page.locator('[data-test="guest-submit"]');
   }
 
-  async login(user, password) {
-    await this.email.fill(user);
-    await this.password.fill(password);
-    await this.loginButton.click();
-  }
+  async continueAsGuest() {
+    await this.guestTab.click();
 
-  async continueAfterLogin() {
-    await this.proceedAfterLogin.click();
+    await this.guestEmail.fill("prueba@test.com");
+    await this.guestName.fill("Cristian");
+    await this.guestLastName.fill("Ruiz");
+
+    await this.guestButton.click();
   }
 }
 

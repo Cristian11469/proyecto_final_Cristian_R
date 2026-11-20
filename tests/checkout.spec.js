@@ -17,14 +17,10 @@ test("CP-CHECKOUT-01 Completar pedido con transferencia bancaria", async ({
 
   await checkoutCartPage.startCheckout();
 
-  await checkoutLoginPage.login(
-    process.env.LOGIN_USER,
-    process.env.LOGIN_PASSWORD,
-  );
-
-  await checkoutLoginPage.continueAfterLogin();
+  await checkoutLoginPage.continueAsGuest();
 
   // await billingPage.waitForBillingPage();
+  // await checkoutLoginPage.continueAfterLogin();
   await billingPage.fillBilling(checkoutData.billing);
   await billingPage.continueToPayment();
 
