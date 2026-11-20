@@ -9,6 +9,7 @@
   {
     "id": "CP-AUTH-03",
     "name": "Contraseña inválida",
+    "username": "student",
     "password": "incorrectPassword",
     "error": "Your password is invalid!"
   },
