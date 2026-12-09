@@ -1,0 +1,518 @@
+{
+  "info": {
+    "_postman_id": "a9c8e120-2828-4f10-9a11-toolshop280001",
+    "name": "Sesion 28 - Validacion de esquemas y mocking basico (Toolshop)",
+    "description": "Validación de contratos JSON Schema (draft-04) con `pm.response.to.have.jsonSchema()` y `required` sobre Toolshop (`/brands`, `/users/me`, `/products/{{productoId}}`, `/favorites`), más pruebas negativas contra Mock Server local (`{{mockUrl}}`) para verificar detección de tipos incorrectos y campos faltantes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.practicesoftwaretesting.com",
+      "type": "string"
+    },
+    {
+      "key": "mockUrl",
+      "value": "http://localhost:4500",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Preparación (login y productoId encadenado)",
+      "item": [
+        {
+          "name": "01 POST users login – usuario común – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"POST users login – usuario común – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trae access_token válido\", () => {",
+                  "  pm.expect(data.access_token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "if (pm.response.code === 200 && data.access_token) {",
+                  "  pm.environment.set(\"token\", data.access_token);",
+                  "  pm.environment.set(\"accessToken\", data.access_token);",
+                  "  pm.environment.set(\"tokenUser\", data.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02 GET products – lista y guarda productoId – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET products – lista y guarda productoId – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"data es una lista con productos\", () => {",
+                  "  pm.expect(data.data).to.be.an(\"array\");",
+                  "  pm.expect(data.data.length).to.be.above(0);",
+                  "});",
+                  "if (pm.response.code === 200 && Array.isArray(data.data) && data.data.length > 0) {",
+                  "  pm.environment.set(\"productoId\", data.data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 Esquemas JSON en API real (Toolshop)",
+      "item": [
+        {
+          "name": "03 GET brands – esquema con required – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET brands – responde 200\", () => pm.response.to.have.status(200));",
+                  "const esquema = {",
+                  "  \"type\": \"array\",",
+                  "  \"items\": {",
+                  "    \"type\": \"object\",",
+                  "    \"properties\": {",
+                  "      \"id\": { \"type\": \"string\" },",
+                  "      \"name\": { \"type\": \"string\" },",
+                  "      \"slug\": { \"type\": \"string\" }",
+                  "    },",
+                  "    \"required\": [\"id\", \"name\", \"slug\"]",
+                  "  }",
+                  "};",
+                  "pm.test(\"Cumple el esquema de brands (con required)\", () => {",
+                  "  pm.response.to.have.jsonSchema(esquema);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/brands",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04 GET users me – esquema con required – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users me – responde 200\", () => pm.response.to.have.status(200));",
+                  "const esquema = {",
+                  "  \"type\": \"object\",",
+                  "  \"properties\": {",
+                  "    \"id\": { \"type\": \"string\" },",
+                  "    \"first_name\": { \"type\": \"string\" },",
+                  "    \"last_name\": { \"type\": \"string\" },",
+                  "    \"email\": { \"type\": \"string\" },",
+                  "    \"phone\": { \"type\": [\"string\", \"null\"] },",
+                  "    \"dob\": { \"type\": [\"string\", \"null\"] },",
+                  "    \"role\": { \"type\": \"string\" }",
+                  "  },",
+                  "  \"required\": [\"id\", \"email\"]",
+                  "};",
+                  "pm.test(\"Cumple el esquema de GET /users/me (con required)\", () => {",
+                  "  pm.response.to.have.jsonSchema(esquema);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05 GET products por id – esquema con required – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET products por id – responde 200\", () => pm.response.to.have.status(200));",
+                  "const esquema = {",
+                  "  \"type\": \"object\",",
+                  "  \"properties\": {",
+                  "    \"id\": { \"type\": \"string\" },",
+                  "    \"name\": { \"type\": \"string\" },",
+                  "    \"description\": { \"type\": [\"string\", \"null\"] },",
+                  "    \"price\": { \"type\": \"number\" },",
+                  "    \"is_location_offer\": { \"type\": \"boolean\" },",
+                  "    \"is_rental\": { \"type\": \"boolean\" },",
+                  "    \"in_stock\": { \"type\": \"boolean\" },",
+                  "    \"brand\": { \"type\": [\"object\", \"null\"] },",
+                  "    \"category\": { \"type\": [\"object\", \"null\"] }",
+                  "  },",
+                  "  \"required\": [\"id\", \"name\", \"price\"]",
+                  "};",
+                  "pm.test(\"Cumple el esquema de GET /products/{{productoId}} (con required)\", () => {",
+                  "  pm.response.to.have.jsonSchema(esquema);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productoId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06 GET favorites – esquema con required – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET favorites – responde 200\", () => pm.response.to.have.status(200));",
+                  "const esquema = {",
+                  "  \"type\": \"array\",",
+                  "  \"items\": {",
+                  "    \"type\": \"object\",",
+                  "    \"properties\": {",
+                  "      \"id\": { \"type\": \"string\" },",
+                  "      \"user_id\": { \"type\": \"string\" },",
+                  "      \"product_id\": { \"type\": \"string\" },",
+                  "      \"product\": { \"type\": [\"object\", \"null\"] }",
+                  "    },",
+                  "    \"required\": [\"id\", \"product_id\"]",
+                  "  }",
+                  "};",
+                  "pm.test(\"Cumple el esquema de GET /favorites (con required)\", () => {",
+                  "  pm.response.to.have.jsonSchema(esquema);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/favorites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 Mocking básico (Mock Toolshop S28 en localhost:4500)",
+      "item": [
+        {
+          "name": "07 MOCK GET products/1 – detecta precio como texto – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mock GET /products/1 – responde 200\", () => pm.response.to.have.status(200));",
+                  "const esquema = {",
+                  "  \"type\": \"object\",",
+                  "  \"properties\": {",
+                  "    \"id\": { \"type\": \"string\" },",
+                  "    \"name\": { \"type\": \"string\" },",
+                  "    \"price\": { \"type\": \"number\" },",
+                  "    \"in_stock\": { \"type\": \"boolean\" }",
+                  "  }",
+                  "};",
+                  "pm.test(\"El esquema detecta el precio como texto (to.throw)\", () => {",
+                  "  pm.expect(() => pm.response.to.have.jsonSchema(esquema)).to.throw();",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{mockUrl}}/products/1",
+              "host": [
+                "{{mockUrl}}"
+              ],
+              "path": [
+                "products",
+                "1"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "08 MOCK GET products/2 – detecta falta de price con required – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mock GET /products/2 – responde 200\", () => pm.response.to.have.status(200));",
+                  "const esquema = {",
+                  "  \"type\": \"object\",",
+                  "  \"properties\": {",
+                  "    \"id\": { \"type\": \"string\" },",
+                  "    \"name\": { \"type\": \"string\" },",
+                  "    \"price\": { \"type\": \"number\" },",
+                  "    \"in_stock\": { \"type\": \"boolean\" }",
+                  "  }",
+                  "};",
+                  "pm.test(\"Sin required, la falta del precio pasa\", () => {",
+                  "  pm.response.to.have.jsonSchema(esquema);",
+                  "});",
+                  "const conRequired = Object.assign({}, esquema, { required: [\"id\", \"name\", \"price\"] });",
+                  "pm.test(\"Con required, el esquema detecta la falta de price\", () => {",
+                  "  pm.expect(() => pm.response.to.have.jsonSchema(conRequired)).to.throw();",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{mockUrl}}/products/2",
+              "host": [
+                "{{mockUrl}}"
+              ],
+              "path": [
+                "products",
+                "2"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "09 MOCK GET favorites – lab parte 4 defecto en mock – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mock GET /favorites – responde 200\", () => pm.response.to.have.status(200));",
+                  "const esquema = {",
+                  "  \"type\": \"array\",",
+                  "  \"items\": {",
+                  "    \"type\": \"object\",",
+                  "    \"properties\": {",
+                  "      \"id\": { \"type\": \"string\" },",
+                  "      \"user_id\": { \"type\": \"string\" },",
+                  "      \"product_id\": { \"type\": \"string\" }",
+                  "    },",
+                  "    \"required\": [\"id\", \"product_id\"]",
+                  "  }",
+                  "};",
+                  "pm.test(\"Lab Parte 4: El esquema detecta defecto en mock de /favorites\", () => {",
+                  "  pm.expect(() => pm.response.to.have.jsonSchema(esquema)).to.throw();",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{mockUrl}}/favorites",
+              "host": [
+                "{{mockUrl}}"
+              ],
+              "path": [
+                "favorites"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
