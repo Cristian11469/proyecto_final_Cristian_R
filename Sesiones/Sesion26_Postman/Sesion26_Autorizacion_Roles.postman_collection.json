@@ -1,0 +1,1224 @@
+{
+  "info": {
+    "_postman_id": "5652adb1-4c6c-55a4-a07f-cbaa31aa8c5e",
+    "name": "Sesion 26 - Autorizacion y roles (Toolshop)",
+    "description": "Matriz de acceso (sin token, usuario común, admin) sobre cinco recursos reales de Toolshop, accesos a datos de otro usuario y cinco tokens manipulados. Dos logins independientes: `tokenUser` y `tokenAdmin`. Una carpeta por identidad con la autenticación heredada.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 Login por rol",
+      "item": [
+        {
+          "name": "POST users login – usuario común – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const jwtPayload = (t) => { try { return JSON.parse(atob(t.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\"))); } catch (e) { return {}; } };",
+                  "pm.test(\"POST users login – usuario común – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trae access_token (JWT de 3 partes)\", () => {",
+                  "  pm.expect(data.access_token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(data.access_token.split(\".\")).to.have.lengthOf(3);",
+                  "});",
+                  "pm.test(\"expires_in es un numero mayor que 0\", () => pm.expect(data.expires_in).to.be.a(\"number\").and.above(0));",
+                  "const payload = jwtPayload(data.access_token || \"\");",
+                  "pm.test(\"El token trae iat y exp (exp posterior a iat)\", () => {",
+                  "  pm.expect(payload).to.have.property(\"exp\");",
+                  "  pm.expect(payload.exp).to.be.above(payload.iat);",
+                  "});",
+                  "pm.test(\"El rol dentro del token es user\", () => pm.expect(payload.role).to.eql(\"user\"));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set(\"tokenUser\", data.access_token);",
+                  "  console.log(\"rol:\", payload.role, \"| vida (min):\", (payload.exp - payload.iat) / 60);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST users login – admin – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const jwtPayload = (t) => { try { return JSON.parse(atob(t.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\"))); } catch (e) { return {}; } };",
+                  "pm.test(\"POST users login – admin – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trae access_token (JWT de 3 partes)\", () => {",
+                  "  pm.expect(data.access_token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(data.access_token.split(\".\")).to.have.lengthOf(3);",
+                  "});",
+                  "pm.test(\"expires_in es un numero mayor que 0\", () => pm.expect(data.expires_in).to.be.a(\"number\").and.above(0));",
+                  "const payload = jwtPayload(data.access_token || \"\");",
+                  "pm.test(\"El token trae iat y exp (exp posterior a iat)\", () => {",
+                  "  pm.expect(payload).to.have.property(\"exp\");",
+                  "  pm.expect(payload.exp).to.be.above(payload.iat);",
+                  "});",
+                  "pm.test(\"El rol dentro del token es admin\", () => pm.expect(payload.role).to.eql(\"admin\"));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set(\"tokenAdmin\", data.access_token);",
+                  "  console.log(\"rol:\", payload.role, \"| vida (min):\", (payload.exp - payload.iat) / 60);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAdmin}}\",\n  \"password\": \"{{passwordAdmin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Cada login se guarda en su propia variable: tokenUser y tokenAdmin.",
+      "auth": {
+        "type": "noauth"
+      }
+    },
+    {
+      "name": "01 sin token",
+      "item": [
+        {
+          "name": "GET brands – sin token – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET brands – sin token – 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/brands",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users me – sin token – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users me – sin token – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users – sin token – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users – sin token – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET reports total-sales-per-country – sin token – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET reports total-sales-per-country – sin token – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/total-sales-per-country",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "total-sales-per-country"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE brands id-inexistente-000 – sin token – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"DELETE brands id-inexistente-000 – sin token – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/brands/id-inexistente-000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands",
+                "id-inexistente-000"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET invoices – sin token – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET invoices – sin token – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/invoices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Sin Authorization. GET brands es un catálogo público: 200 no es un defecto.",
+      "auth": {
+        "type": "noauth"
+      }
+    },
+    {
+      "name": "02 como usuario",
+      "item": [
+        {
+          "name": "GET brands – usuario común – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET brands – usuario común – 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/brands",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users me – usuario común – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET users me – usuario común – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"El perfil trae id y el email esperado\", () => {",
+                  "  pm.expect(data).to.have.property(\"id\");",
+                  "  pm.expect(data.email).to.eql(pm.environment.get(\"email\"));",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set(\"idUser\", data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users – usuario común – 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users – usuario común – 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET reports total-sales-per-country – usuario común – 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET reports total-sales-per-country – usuario común – 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/total-sales-per-country",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "total-sales-per-country"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE brands id-inexistente-000 – usuario común – 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"DELETE brands id-inexistente-000 – usuario común – 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/brands/id-inexistente-000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands",
+                "id-inexistente-000"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET invoices – usuario común – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET invoices – usuario común – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"La respuesta trae la lista paginada (data)\", () => pm.expect(data.data).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/invoices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Authorization: Bearer {{tokenUser}} (heredada por cada petición).",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenUser}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "03 como admin",
+      "item": [
+        {
+          "name": "GET brands – admin – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET brands – admin – 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/brands",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users me – admin – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET users me – admin – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"El perfil trae id y el email esperado\", () => {",
+                  "  pm.expect(data).to.have.property(\"id\");",
+                  "  pm.expect(data.email).to.eql(pm.environment.get(\"emailAdmin\"));",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set(\"idAdmin\", data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users – admin – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users – admin – 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET reports total-sales-per-country – admin – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET reports total-sales-per-country – admin – 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/total-sales-per-country",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "total-sales-per-country"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE brands id-inexistente-000 – admin – 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"DELETE brands id-inexistente-000 – admin – 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/brands/id-inexistente-000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands",
+                "id-inexistente-000"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET invoices – admin – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET invoices – admin – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"La respuesta trae la lista paginada (data)\", () => pm.expect(data.data).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/invoices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Authorization: Bearer {{tokenAdmin}} (heredada por cada petición). El DELETE usa un id inexistente: 404 = pasó la autorización.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenAdmin}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "04 accesos no autorizados (datos de otro usuario)",
+      "item": [
+        {
+          "name": "GET users idAdmin – admin – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET users idAdmin – admin – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve el usuario pedido (idAdmin)\", () => pm.expect(data.id).to.eql(pm.environment.get(\"idAdmin\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{idAdmin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{idAdmin}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users idAdmin – usuario común – 403 o 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET users idAdmin – usuario común – 403 o 404\", () => pm.expect([403, 404]).to.include(pm.response.code));",
+                  "pm.test(\"Nunca devuelve 200 con datos ajenos\", () => pm.expect(pm.response.code).to.not.equal(200));",
+                  "pm.test(\"El cuerpo no contiene el email del admin\", () => pm.expect(JSON.stringify(data)).to.not.include(pm.environment.get(\"emailAdmin\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{idAdmin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{idAdmin}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users idAdmin – sin token – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users idAdmin – sin token – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{idAdmin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{idAdmin}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 tokens raros sobre GET users me",
+      "item": [
+        {
+          "name": "GET users me – token abc – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users me – token abc – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "abc",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users me – token alterado – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users me – token alterado – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}x",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users me – sin palabra Bearer – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users me – sin palabra Bearer – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "{{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users me – esquema Basic – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users me – esquema Basic – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Basic {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users me – cabecera Authorisation mal escrita – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users me – cabecera Authorisation mal escrita – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorisation",
+                "value": "Bearer {{tokenUser}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.practicesoftwaretesting.com",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Garantiza que baseUrl apunte siempre al servidor API (https://api.practicesoftwaretesting.com)",
+          "const currentBase = pm.variables.get('baseUrl') || '';",
+          "if (!currentBase || currentBase.includes('//practicesoftwaretesting.com')) {",
+          "  pm.environment.set('baseUrl', 'https://api.practicesoftwaretesting.com');",
+          "  pm.collectionVariables.set('baseUrl', 'https://api.practicesoftwaretesting.com');",
+          "}"
+        ]
+      }
+    }
+  ]
+}

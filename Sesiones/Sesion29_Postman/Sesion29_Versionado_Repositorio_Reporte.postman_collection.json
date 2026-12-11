@@ -1,0 +1,565 @@
+{
+  "info": {
+    "_postman_id": "b8d9f230-2929-4a21-8b22-toolshop290002",
+    "name": "Sesion 29 - Versionado, repositorio y reporte de la suite (Toolshop)",
+    "description": "Suite de API Toolshop (contrato v5.0.0) instrumentada con helper `prueba()` para generar automáticamente el reporte de ejecución (`reporteS29`), visualizador en `GET brands – mostrar el reporte` y prueba de fallo controlado (`GET products id inexistente (falla a propósito)`) lista para exportar al repositorio Git (`feature/api-postman`).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.practicesoftwaretesting.com",
+      "type": "string"
+    },
+    {
+      "key": "apiVersion",
+      "value": "5.0.0",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Autenticación y versión de API (v5.0.0)",
+      "item": [
+        {
+          "name": "01 POST users login – limpia reporte y guarda token – 200",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Limpia la libreta de reporte al iniciar la ejecución desde el login",
+                  "pm.environment.set(\"reporteS29\", \"\");",
+                  "if (!pm.environment.get(\"apiVersion\")) {",
+                  "  pm.environment.set(\"apiVersion\", \"5.0.0\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Helper de reporte de ejecución S29 (libreta en variable reporteS29)",
+                  "const registrar = (estado, texto) => pm.environment.set(",
+                  "  \"reporteS29\",",
+                  "  (pm.environment.get(\"reporteS29\") || \"\") + estado + \": \" + pm.info.requestName + \" | \" + texto + \"\\n\"",
+                  ");",
+                  "const prueba = (nombre, fn) => pm.test(nombre, () => {",
+                  "  try {",
+                  "    fn();",
+                  "    registrar(\"PASÓ\", nombre);",
+                  "  } catch (e) {",
+                  "    registrar(\"FALLÓ\", nombre + \" → \" + e.message);",
+                  "    throw e;",
+                  "  }",
+                  "});",
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "prueba(\"Código esperado 200 en login\", () => pm.response.to.have.status(200));",
+                  "prueba(\"Token JWT recibido y guardado\", () => {",
+                  "  pm.expect(data.access_token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(data.access_token.split(\".\")).to.have.lengthOf(3);",
+                  "});",
+                  "if (pm.response.code === 200 && data.access_token) {",
+                  "  pm.environment.set(\"token\", data.access_token);",
+                  "  pm.environment.set(\"accessToken\", data.access_token);",
+                  "  pm.environment.set(\"tokenUser\", data.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02 GET users me – perfil con reporte – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Helper de reporte de ejecución S29 (libreta en variable reporteS29)",
+                  "const registrar = (estado, texto) => pm.environment.set(",
+                  "  \"reporteS29\",",
+                  "  (pm.environment.get(\"reporteS29\") || \"\") + estado + \": \" + pm.info.requestName + \" | \" + texto + \"\\n\"",
+                  ");",
+                  "const prueba = (nombre, fn) => pm.test(nombre, () => {",
+                  "  try {",
+                  "    fn();",
+                  "    registrar(\"PASÓ\", nombre);",
+                  "  } catch (e) {",
+                  "    registrar(\"FALLÓ\", nombre + \" → \" + e.message);",
+                  "    throw e;",
+                  "  }",
+                  "});",
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "prueba(\"Código esperado 200 en GET /users/me\", () => pm.response.to.have.status(200));",
+                  "prueba(\"Perfil corresponde al usuario autenticado y contrato v\" + (pm.environment.get(\"apiVersion\") || \"5.0.0\"), () => {",
+                  "  pm.expect(data).to.have.property(\"id\");",
+                  "  pm.expect(data.email).to.eql(pm.environment.get(\"email\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03 GET v1 brands – verifica versionado fuera de ruta – 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Helper de reporte de ejecución S29 (libreta en variable reporteS29)",
+                  "const registrar = (estado, texto) => pm.environment.set(",
+                  "  \"reporteS29\",",
+                  "  (pm.environment.get(\"reporteS29\") || \"\") + estado + \": \" + pm.info.requestName + \" | \" + texto + \"\\n\"",
+                  ");",
+                  "const prueba = (nombre, fn) => pm.test(nombre, () => {",
+                  "  try {",
+                  "    fn();",
+                  "    registrar(\"PASÓ\", nombre);",
+                  "  } catch (e) {",
+                  "    registrar(\"FALLÓ\", nombre + \" → \" + e.message);",
+                  "    throw e;",
+                  "  }",
+                  "});",
+                  "prueba(\"Toolshop no versiona en ruta (/v1/brands devuelve 404)\", () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "prueba(\"Variable apiVersion documenta la edición 5.0.0 del contrato\", () => {",
+                  "  pm.expect(pm.environment.get(\"apiVersion\")).to.eql(\"5.0.0\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/brands",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "brands"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 Catálogo y esquemas con reporte",
+      "item": [
+        {
+          "name": "04 GET products – lista y guarda productoId – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Helper de reporte de ejecución S29 (libreta en variable reporteS29)",
+                  "const registrar = (estado, texto) => pm.environment.set(",
+                  "  \"reporteS29\",",
+                  "  (pm.environment.get(\"reporteS29\") || \"\") + estado + \": \" + pm.info.requestName + \" | \" + texto + \"\\n\"",
+                  ");",
+                  "const prueba = (nombre, fn) => pm.test(nombre, () => {",
+                  "  try {",
+                  "    fn();",
+                  "    registrar(\"PASÓ\", nombre);",
+                  "  } catch (e) {",
+                  "    registrar(\"FALLÓ\", nombre + \" → \" + e.message);",
+                  "    throw e;",
+                  "  }",
+                  "});",
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "prueba(\"Código esperado 200 en GET /products\", () => pm.response.to.have.status(200));",
+                  "prueba(\"Lista de productos no vacía y guarda productoId\", () => {",
+                  "  pm.expect(data.data).to.be.an(\"array\").and.not.empty;",
+                  "  pm.environment.set(\"productoId\", data.data[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05 GET products por id – esquema validado – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Helper de reporte de ejecución S29 (libreta en variable reporteS29)",
+                  "const registrar = (estado, texto) => pm.environment.set(",
+                  "  \"reporteS29\",",
+                  "  (pm.environment.get(\"reporteS29\") || \"\") + estado + \": \" + pm.info.requestName + \" | \" + texto + \"\\n\"",
+                  ");",
+                  "const prueba = (nombre, fn) => pm.test(nombre, () => {",
+                  "  try {",
+                  "    fn();",
+                  "    registrar(\"PASÓ\", nombre);",
+                  "  } catch (e) {",
+                  "    registrar(\"FALLÓ\", nombre + \" → \" + e.message);",
+                  "    throw e;",
+                  "  }",
+                  "});",
+                  "const esquema = {",
+                  "  \"type\": \"object\",",
+                  "  \"properties\": {",
+                  "    \"id\": { \"type\": \"string\" },",
+                  "    \"name\": { \"type\": \"string\" },",
+                  "    \"price\": { \"type\": \"number\" },",
+                  "    \"in_stock\": { \"type\": \"boolean\" }",
+                  "  },",
+                  "  \"required\": [\"id\", \"name\", \"price\"]",
+                  "};",
+                  "prueba(\"Código esperado 200 en GET /products/{{productoId}}\", () => pm.response.to.have.status(200));",
+                  "prueba(\"Producto cumple esquema JSON v5.0.0\", () => pm.response.to.have.jsonSchema(esquema));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productoId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06 GET brands – esquema validado y guarda brandId – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Helper de reporte de ejecución S29 (libreta en variable reporteS29)",
+                  "const registrar = (estado, texto) => pm.environment.set(",
+                  "  \"reporteS29\",",
+                  "  (pm.environment.get(\"reporteS29\") || \"\") + estado + \": \" + pm.info.requestName + \" | \" + texto + \"\\n\"",
+                  ");",
+                  "const prueba = (nombre, fn) => pm.test(nombre, () => {",
+                  "  try {",
+                  "    fn();",
+                  "    registrar(\"PASÓ\", nombre);",
+                  "  } catch (e) {",
+                  "    registrar(\"FALLÓ\", nombre + \" → \" + e.message);",
+                  "    throw e;",
+                  "  }",
+                  "});",
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return []; } })();",
+                  "const esquema = {",
+                  "  \"type\": \"array\",",
+                  "  \"items\": {",
+                  "    \"type\": \"object\",",
+                  "    \"properties\": {",
+                  "      \"id\": { \"type\": \"string\" },",
+                  "      \"name\": { \"type\": \"string\" },",
+                  "      \"slug\": { \"type\": \"string\" }",
+                  "    },",
+                  "    \"required\": [\"id\", \"name\", \"slug\"]",
+                  "  }",
+                  "};",
+                  "prueba(\"Código esperado 200 en GET /brands\", () => pm.response.to.have.status(200));",
+                  "prueba(\"Marcas cumplen esquema JSON y encadena brandId\", () => {",
+                  "  pm.response.to.have.jsonSchema(esquema);",
+                  "  if (Array.isArray(data) && data.length > 0) {",
+                  "    pm.environment.set(\"brandId\", data[0].id);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/brands",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 Reporte de ejecución y fallo controlado",
+      "item": [
+        {
+          "name": "07 GET brands – mostrar el reporte (Visualization)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Muestra el contenido acumulado en reporteS29 usando Postman Visualizer (pestaña Visualization)",
+                  "const rep = pm.environment.get(\"reporteS29\") || \"\";",
+                  "const lineas = rep.trim() ? rep.trim().split(\"\\n\") : [];",
+                  "const pasaron = lineas.filter(l => l.startsWith(\"PASÓ:\")).length;",
+                  "const fallaron = lineas.filter(l => l.startsWith(\"FALLÓ:\")).length;",
+                  "const total = pasaron + fallaron;",
+                  "const textoFinal = total === 0",
+                  "  ? \"El reporte está vacío. Ejecuta primero la colección completa con Run collection.\"",
+                  "  : `# Reporte de ejecución – Suite de API (S29)\\nFecha: 4-dic-2026\\nAPI: Toolshop · versión del contrato: ${pm.environment.get(\"apiVersion\") || \"5.0.0\"}\\nResultado: ${total} pruebas, ${pasaron} pasaron, ${fallaron} fallaron\\n\\n## Detalle\\n${rep}`;",
+                  "const template = `",
+                  "  <div style=\"font-family: monospace; padding: 16px; background: #1e1e1e; color: #f3f3f3; border-radius: 6px;\">",
+                  "    <h3 style=\"margin-top:0; color:#4fc3f7;\">Reporte de Ejecución – S29 (Copia este bloque para reporte-S29.md)</h3>",
+                  "    <pre style=\"white-space: pre-wrap; user-select: all; background:#111; padding:12px; border:1px solid #333;\">{{contenido}}</pre>",
+                  "  </div>",
+                  "`;",
+                  "pm.visualizer.set(template, { contenido: textoFinal });",
+                  "console.log(textoFinal);",
+                  "pm.test(\"Reporte generado y renderizado en Visualization\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(total).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/brands",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "08 GET products id inexistente (falla a propósito)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Helper de reporte de ejecución S29 (libreta en variable reporteS29)",
+                  "const registrar = (estado, texto) => pm.environment.set(",
+                  "  \"reporteS29\",",
+                  "  (pm.environment.get(\"reporteS29\") || \"\") + estado + \": \" + pm.info.requestName + \" | \" + texto + \"\\n\"",
+                  ");",
+                  "const prueba = (nombre, fn) => pm.test(nombre, () => {",
+                  "  try {",
+                  "    fn();",
+                  "    registrar(\"PASÓ\", nombre);",
+                  "  } catch (e) {",
+                  "    registrar(\"FALLÓ\", nombre + \" → \" + e.message);",
+                  "    throw e;",
+                  "  }",
+                  "});",
+                  "// Esta petición falla a propósito (pide id inexistente esperando 200, API responde 404)",
+                  "// Sirve para comprobar que el reporte registra FALLÓ con el motivo exacto.",
+                  "prueba(\"Código esperado 200 (falla a propósito)\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/id-inexistente-99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "id-inexistente-99999"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Garantiza que baseUrl apunte siempre al servidor API (https://api.practicesoftwaretesting.com)",
+          "const currentBase = pm.variables.get('baseUrl') || '';",
+          "if (!currentBase || currentBase.includes('//practicesoftwaretesting.com')) {",
+          "  pm.environment.set('baseUrl', 'https://api.practicesoftwaretesting.com');",
+          "  pm.collectionVariables.set('baseUrl', 'https://api.practicesoftwaretesting.com');",
+          "}"
+        ]
+      }
+    }
+  ]
+}

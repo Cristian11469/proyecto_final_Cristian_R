@@ -1,0 +1,904 @@
+{
+  "info": {
+    "_postman_id": "32086bb9-1365-5e67-92f1-cae0326006c8",
+    "name": "Sesion 27 - Expiracion, renovacion y encadenado (Toolshop)",
+    "description": "Flujo encadenado sobre la API real: login, perfil, renovación con `GET /users/refresh`, actualización automática del token, cierre con `GET /users/logout`, comprobación del acceso tras el logout y encadenado de productos y marcas.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Login y vida del token",
+      "item": [
+        {
+          "name": "POST users login – usuario común – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const jwtPayload = (t) => { try { return JSON.parse(atob(t.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\"))); } catch (e) { return {}; } };",
+                  "pm.test(\"POST users login – usuario común – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trae access_token (JWT de 3 partes)\", () => {",
+                  "  pm.expect(data.access_token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(data.access_token.split(\".\")).to.have.lengthOf(3);",
+                  "});",
+                  "pm.test(\"expires_in es un numero mayor que 0\", () => pm.expect(data.expires_in).to.be.a(\"number\").and.above(0));",
+                  "const payload = jwtPayload(data.access_token || \"\");",
+                  "pm.test(\"El token trae iat y exp (exp posterior a iat)\", () => {",
+                  "  pm.expect(payload).to.have.property(\"exp\");",
+                  "  pm.expect(payload.exp).to.be.above(payload.iat);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set(\"token\", data.access_token);",
+                  "  pm.environment.set(\"tokenExpira\", Date.now() + data.expires_in * 1000);",
+                  "  console.log(\"rol:\", payload.role, \"| vida (min):\", (payload.exp - payload.iat) / 60);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users me – token inicial – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET users me – token inicial – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"El perfil trae id y el email esperado\", () => {",
+                  "  pm.expect(data).to.have.property(\"id\");",
+                  "  pm.expect(data.email).to.eql(pm.environment.get(\"email\"));",
+                  "});",
+                  "const restante = (Number(pm.environment.get(\"tokenExpira\")) - Date.now()) / 60000;",
+                  "console.log(\"Minutos de vida restantes (aprox.):\", restante.toFixed(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 Renovación",
+      "item": [
+        {
+          "name": "GET users refresh – token inicial – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET users refresh – token inicial – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trae un access_token nuevo, distinto al anterior\", () => {",
+                  "  pm.expect(data.access_token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(data.access_token).to.not.equal(pm.environment.get(\"token\"));",
+                  "});",
+                  "pm.test(\"expires_in es un numero mayor que 0\", () => pm.expect(data.expires_in).to.be.a(\"number\").and.above(0));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set(\"tokenAnterior\", pm.environment.get(\"token\"));",
+                  "  pm.environment.set(\"tokenNuevo\", data.access_token);",
+                  "  pm.environment.set(\"token\", data.access_token);",
+                  "  pm.environment.set(\"tokenExpira\", Date.now() + data.expires_in * 1000);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "refresh"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users me – token nuevo – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET users me – token nuevo – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"El perfil trae id y el email esperado\", () => {",
+                  "  pm.expect(data).to.have.property(\"id\");",
+                  "  pm.expect(data.email).to.eql(pm.environment.get(\"email\"));",
+                  "});",
+                  "const restante = (Number(pm.environment.get(\"tokenExpira\")) - Date.now()) / 60000;",
+                  "console.log(\"Minutos de vida restantes (aprox.):\", restante.toFixed(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users me – token anterior – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users me – token anterior – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAnterior}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 Cierre de sesión",
+      "item": [
+        {
+          "name": "GET users logout – token nuevo – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET users logout – token nuevo – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trae un mensaje de cierre de sesion\", () => pm.expect(data.message).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users me – token nuevo tras logout – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users me – token nuevo tras logout – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users logout – token ya cerrado – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users logout – token ya cerrado – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 Token inválido o vencido (401)",
+      "item": [
+        {
+          "name": "GET users me – sin token – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users me – sin token – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users me – token inválido (abc) – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users me – token inválido (abc) – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "abc",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users me – token con exp pasado y firma inválida – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GET users me – token con exp pasado y firma inválida – 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoidXNlciIsImlhdCI6MTAwMCwiZXhwIjoxMzAwfQ.firma-invalida",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 Encadenado de peticiones",
+      "item": [
+        {
+          "name": "GET products – lista y guarda productoId – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET products – lista y guarda productoId – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"data es una lista con productos\", () => {",
+                  "  pm.expect(data.data).to.be.an(\"array\");",
+                  "  pm.expect(data.data.length).to.be.above(0);",
+                  "});",
+                  "if (pm.response.code === 200 && Array.isArray(data.data) && data.data.length > 0) {",
+                  "  pm.environment.set(\"productoId\", data.data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET products por id – productoId encadenado – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET products por id – productoId encadenado – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"El recurso devuelto es el pedido (id encadenado)\", () => pm.expect(data.id).to.eql(pm.environment.get(\"productoId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET brands – lista y guarda brandId – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const list = Array.isArray(data) ? data : (data.data || []);",
+                  "pm.test(\"GET brands – lista y guarda brandId – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve una lista de marcas con id\", () => {",
+                  "  pm.expect(list.length).to.be.above(0);",
+                  "  pm.expect(list[0]).to.have.property(\"id\");",
+                  "});",
+                  "if (pm.response.code === 200 && list.length > 0) {",
+                  "  pm.environment.set(\"brandId\", list[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/brands",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET brands por id – brandId encadenado – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET brands por id – brandId encadenado – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"El recurso devuelto es el pedido (id encadenado)\", () => pm.expect(data.id).to.eql(pm.environment.get(\"brandId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/brands/{{brandId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands",
+                "{{brandId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Catálogo público: sin Authorization, porque el token anterior ya fue cerrado.",
+      "auth": {
+        "type": "noauth"
+      }
+    },
+    {
+      "name": "06 Nueva sesión tras el logout",
+      "item": [
+        {
+          "name": "POST users login – nueva sesión – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "const jwtPayload = (t) => { try { return JSON.parse(atob(t.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\"))); } catch (e) { return {}; } };",
+                  "pm.test(\"POST users login – nueva sesión – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trae access_token (JWT de 3 partes)\", () => {",
+                  "  pm.expect(data.access_token).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(data.access_token.split(\".\")).to.have.lengthOf(3);",
+                  "});",
+                  "pm.test(\"expires_in es un numero mayor que 0\", () => pm.expect(data.expires_in).to.be.a(\"number\").and.above(0));",
+                  "const payload = jwtPayload(data.access_token || \"\");",
+                  "pm.test(\"El token trae iat y exp (exp posterior a iat)\", () => {",
+                  "  pm.expect(payload).to.have.property(\"exp\");",
+                  "  pm.expect(payload.exp).to.be.above(payload.iat);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set(\"token\", data.access_token);",
+                  "  pm.environment.set(\"tokenExpira\", Date.now() + data.expires_in * 1000);",
+                  "  console.log(\"rol:\", payload.role, \"| vida (min):\", (payload.exp - payload.iat) / 60);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users me – nueva sesión – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET users me – nueva sesión – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"El perfil trae id y el email esperado\", () => {",
+                  "  pm.expect(data).to.have.property(\"id\");",
+                  "  pm.expect(data.email).to.eql(pm.environment.get(\"email\"));",
+                  "});",
+                  "const restante = (Number(pm.environment.get(\"tokenExpira\")) - Date.now()) / 60000;",
+                  "console.log(\"Minutos de vida restantes (aprox.):\", restante.toFixed(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET users logout – cierre de la nueva sesión – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();",
+                  "pm.test(\"GET users logout – cierre de la nueva sesión – 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trae un mensaje de cierre de sesion\", () => pm.expect(data.message).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.practicesoftwaretesting.com",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Garantiza que baseUrl apunte siempre al servidor API (https://api.practicesoftwaretesting.com)",
+          "const currentBase = pm.variables.get('baseUrl') || '';",
+          "if (!currentBase || currentBase.includes('//practicesoftwaretesting.com')) {",
+          "  pm.environment.set('baseUrl', 'https://api.practicesoftwaretesting.com');",
+          "  pm.collectionVariables.set('baseUrl', 'https://api.practicesoftwaretesting.com');",
+          "}"
+        ]
+      }
+    }
+  ]
+}
