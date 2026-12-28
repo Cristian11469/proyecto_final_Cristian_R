@@ -1,1 +1,1 @@
-
+[![CI - Suite UI](https://github.com/Cristian11469/proyecto_final_Cristian_R/actions/workflows/suite-ui.yml/badge.svg)](https://github.com/Cristian11469/proyecto_final_Cristian_R/actions/workflows/suite-ui.yml)
