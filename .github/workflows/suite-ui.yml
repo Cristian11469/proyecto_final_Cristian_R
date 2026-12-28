@@ -1,0 +1,43 @@
+name: CI - Suite UI
+
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+
+jobs:
+  suite-ui:
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: ${{ vars.BASE_URL }}
+      SHOP_URL: ${{ vars.SHOP_URL }}
+      LOGIN_USER: ${{ secrets.LOGIN_USER }}
+      LOGIN_PASSWORD: ${{ secrets.LOGIN_PASSWORD }}
+      
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v6
+
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+
+
+      - name: Instalar dependencias
+        run: npm ci
+
+
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Probar el inicio de sesión
+        run: npx playwright test -g "Login exitoso"
+  
+      - name: Ejecutar la suite
+        run: npx playwright test  
