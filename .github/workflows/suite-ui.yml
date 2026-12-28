@@ -40,8 +40,21 @@ jobs:
 
       - name: Guardar evidencia de pruebas
         if: failure()
+
         uses: actions/upload-artifact@v4
         with:
           name: evidencia-playwright
           path: test-results/
           if-no-files-found: warn 
+
+strategy:
+    fail-false: false
+    matrix:
+       navegador:  [chromium, firefox, webkit]
+steps:
+    ('cm' , '# ... checkout, y npm ci ...')concurrency:   
+    - run: npx playwright install --with-deps ${{ matrix.navegador}}concurrency: 
+    - run: npx playwright test --proyect=${{ matrix.navegador }}
+                  
+                  
+
